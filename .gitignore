@@ -1,5 +1,6 @@
 .env
 .github-token
+merchant-agent-上传包.zip
 .venv/
 __pycache__/
 *.pyc
