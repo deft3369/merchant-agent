@@ -1,0 +1,5 @@
+# 复制为 .github-token 并填入 GitHub Personal Access Token
+# 创建地址：https://github.com/settings/tokens （勾选 repo 权限）
+# 注意：.github-token 已在 .gitignore，不会上传
+
+ghp_在这里粘贴你的token

@@ -1,75 +1,68 @@
 # 3 分钟上线清单
 
-本地代码已提交到 Git，`.env` 不会上传（已在 `.gitignore`）。
-
-## 第 1 步：推到 GitHub（约 2 分钟）
-
-### 方式 A：网页创建仓库（推荐）
-
-1. 打开 https://github.com/new
-2. 仓库名填 **`merchant-agent`**，选 **Public**，**不要**勾选「Add README」
-3. 创建后，在 PowerShell 执行（把 `你的用户名` 换成 GitHub 用户名）：
-
-```powershell
-cd C:\Users\16604\Projects\merchant-agent
-git remote add origin https://github.com/你的用户名/merchant-agent.git
-git push -u origin main
-```
-
-浏览器会弹出 GitHub 登录，按提示完成即可。
-
-### 方式 B：安装 GitHub CLI 后一键推送
-
-```powershell
-winget install GitHub.cli
-gh auth login
-cd C:\Users\16604\Projects\merchant-agent
-scripts\push-github.bat
-```
+本地代码已提交到 Git，`.env` 和 `.github-token` 不会上传。
 
 ---
 
-## 第 2 步：部署到 Render（约 3 分钟）
+## 若 GitHub 网页登录超时（你目前的情况）
 
-1. 打开 https://dashboard.render.com/register
-2. 登录后 → **New +** → **Web Service**
-3. 连接刚创建的 **`merchant-agent`** 仓库
-4. Render 会自动读取 `render.yaml`，确认后点 **Apply**
-5. 在 **Environment** 添加 3 个变量：
+Clash/VPN 可能拦截了 GitHub OAuth。用 **Token 方式** 推送（更稳）：
 
-| Key | Value |
-|-----|-------|
-| `LLM_BASE_URL` | `https://api.deepseek.com/v1` |
-| `LLM_MODEL` | `deepseek-chat` |
-| `LLM_API_KEY` | 你的 DeepSeek 密钥（与本地 `.env` 相同） |
+### 第 1 步：创建 GitHub Token（手机或浏览器均可）
 
-6. 点 **Deploy**，等待约 3–5 分钟
+1. 打开 https://github.com/settings/tokens
+2. **Generate new token (classic)**
+3. 勾选 **repo** 权限 → Generate
+4. 复制 token（`ghp_` 开头）
 
-部署成功后地址类似：`https://merchant-agent-xxxx.onrender.com`
+### 第 2 步：一键推送
 
-- 演示页：`/demo`
-- 健康检查：`/api/health`
+```powershell
+cd C:\Users\16604\Projects\merchant-agent
+copy .github-token.example .github-token
+notepad .github-token
+```
 
-> 免费档首次打开可能要等 30–60 秒（冷启动）。
+在 `.github-token` 里**只粘贴 token 一行**，保存后双击：
+
+```
+scripts\push-with-token.bat
+```
+
+会自动创建 `merchant-agent` 仓库并推送代码。
+
+---
+
+## 备选：不推 GitHub，直接部署 Vercel
+
+```powershell
+cd C:\Users\16604\Projects\merchant-agent
+npx vercel login
+npx vercel --prod
+```
+
+然后在 Vercel 控制台 → Settings → Environment Variables 添加：
+
+- `LLM_BASE_URL` = `https://api.deepseek.com/v1`
+- `LLM_MODEL` = `deepseek-chat`
+- `LLM_API_KEY` = 你的密钥
+
+演示页：`https://你的项目.vercel.app/demo`
+
+---
+
+## 第 2 步：部署到 Render（推 GitHub 之后）
+
+1. 打开 https://dashboard.render.com/select-repo?type=web
+2. 连接 **`merchant-agent`** 仓库
+3. 添加环境变量（同上 3 个 LLM 变量）
+4. Deploy → 访问 `/demo`
 
 ---
 
 ## 第 3 步：写入作品集
 
-编辑 `portfolio/src/data/projects.ts`，找到「商户运营管家」：
-
 ```typescript
 github: "https://github.com/你的用户名/merchant-agent",
-link: "https://merchant-agent-xxxx.onrender.com/demo",
+link: "https://你的部署地址/demo",
 ```
-
-保存后重新部署作品集（Vercel）即可。
-
----
-
-## 已完成的本地工作
-
-- [x] Git 初始化 + 首次提交（33 个文件）
-- [x] `.env` 已排除，不会泄露 API Key
-- [x] `render.yaml` / `runtime.txt` 部署配置就绪
-- [x] 演示页自动适配 Render 域名（无需改代码）
