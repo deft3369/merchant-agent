@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>商户运营管家 MVP</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, sans-serif;
+      background: #0f1117;
+      color: #e5e7eb;
+      padding: 24px;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    h1 { font-size: 1.5rem; margin-bottom: 8px; }
+    p.sub { color: #9ca3af; margin-bottom: 24px; font-size: 14px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tabs button {
+      padding: 8px 14px; border: 1px solid #374151; background: #171b24;
+      color: #e5e7eb; border-radius: 8px; cursor: pointer; font-size: 13px;
+    }
+    .tabs button.active { border-color: #7c3aed; background: #2e1065; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    label { display: block; font-size: 13px; color: #9ca3af; margin: 12px 0 4px; }
+    input, textarea, select {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #374151;
+      background: #171b24; color: #e5e7eb; font: inherit;
+    }
+    textarea { min-height: 100px; resize: vertical; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    button.run {
+      padding: 12px 24px; background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;
+    }
+    button.run:disabled, button.secondary:disabled { opacity: 0.5; cursor: wait; }
+    button.secondary {
+      padding: 12px 18px; background: #171b24; color: #e5e7eb;
+      border: 1px solid #374151; border-radius: 8px; cursor: pointer;
+    }
+    .hint { font-size: 12px; color: #6b7280; margin-top: 6px; }
+    pre {
+      margin-top: 16px; padding: 16px; background: #171b24; border-radius: 8px;
+      border: 1px solid #374151; white-space: pre-wrap; word-break: break-word;
+      font-size: 13px; line-height: 1.5; min-height: 80px;
+    }
+  </style>
+</head>
+<body>
+  <h1>商户运营管家 MVP <span style="font-size:12px;color:#9ca3af">v0.3</span></h1>
+  <p class="sub" id="status">正在检测后端与 DeepSeek 连接…</p>
+
+  <div class="tabs">
+    <button type="button" class="active" data-tab="review">评论分析</button>
+    <button type="button" data-tab="batch">批量报告</button>
+    <button type="button" data-tab="copy">营销文案</button>
+    <button type="button" data-tab="complaint">投诉分类</button>
+    <button type="button" data-tab="summary">客服摘要</button>
+    <button type="button" data-tab="knowledge">知识库问答</button>
+  </div>
+
+  <div id="review" class="panel active">
+    <label>商品名</label>
+    <input id="r-product" value="无线蓝牙耳机" />
+    <label>评论内容</label>
+    <textarea id="r-review">音质不错，但是戴久了耳朵有点疼，充电盒盖子有点松。</textarea>
+    <div class="actions">
+      <button type="button" class="run" onclick="runReview()">分析评论</button>
+    </div>
+  </div>
+
+  <div id="batch" class="panel">
+    <label>主商品名（可选，用于统一归类）</label>
+    <input id="b-product" value="无线蓝牙耳机" />
+    <label>评论列表（每行一条）</label>
+    <textarea id="b-reviews" rows="8">音质不错，但是戴久了耳朵有点疼，充电盒盖子有点松。
+连接稳定，续航够用，性价比很高，会回购。
+降噪一般，地铁里还是能听到噪音，有点失望。</textarea>
+    <p class="hint">最多 20 条。可点「加载示例」快速填充 5 条样例数据。</p>
+    <div class="actions">
+      <button type="button" class="secondary" onclick="loadSampleReviews()">加载示例</button>
+      <button type="button" class="run" onclick="runBatch()">生成批量报告</button>
+    </div>
+  </div>
+
+  <div id="copy" class="panel">
+    <label>商品名</label>
+    <input id="c-name" value="便携榨汁杯" />
+    <label>类目</label>
+    <input id="c-cat" value="小家电" />
+    <label>特点</label>
+    <input id="c-feat" value="USB充电、304不锈钢、一键清洗" />
+    <label>目标人群</label>
+    <input id="c-aud" value="上班族、健身人群" />
+    <div class="actions">
+      <button type="button" class="run" onclick="runCopy()">生成文案</button>
+    </div>
+  </div>
+
+  <div id="complaint" class="panel">
+    <label>订单号</label>
+    <input id="p-order" value="ORD20250301001" />
+    <label>投诉内容</label>
+    <textarea id="p-text">等了5天还没发货，客服也不回复，要求退款！</textarea>
+    <div class="actions">
+      <button type="button" class="run" onclick="runComplaint()">分类并建议回复</button>
+    </div>
+  </div>
+
+  <div id="summary" class="panel">
+    <label>渠道</label>
+    <input id="s-channel" value="淘宝旺旺" />
+    <label>对话记录</label>
+    <textarea id="s-dialogue" rows="8">买家：耳机左边没声音，刚收到就这样。
+客服：抱歉给您带来不便，请先尝试重新配对。
+买家：试过了还是不行。
+客服：好的，为您安排补发一只左耳，明天发出，单号稍后发您。
+买家：那旧的怎么退？
+客服：补发收到确认正常后，我们给您发退货地址，运费我们承担。</textarea>
+    <div class="actions">
+      <button type="button" class="secondary" onclick="loadSampleChat()">加载示例</button>
+      <button type="button" class="run" onclick="runSummary()">生成摘要</button>
+    </div>
+  </div>
+
+  <div id="knowledge" class="panel">
+    <label>向店铺知识库提问</label>
+    <textarea id="k-question" rows="3">七天无理由退货的条件是什么？</textarea>
+    <p class="hint" id="k-files">知识库：加载中…</p>
+    <div class="actions">
+      <button type="button" class="secondary" onclick="setQuestion('质量问题多久可以退换货？')">示例：质量退换</button>
+      <button type="button" class="secondary" onclick="setQuestion('客服一线最高可以补偿多少钱？')">示例：补偿权限</button>
+      <button type="button" class="run" onclick="runKnowledge()">知识库问答</button>
+    </div>
+  </div>
+
+  <div class="actions" style="margin-top:20px">
+    <button type="button" class="secondary" id="btn-export" onclick="exportResult()" disabled>导出 JSON</button>
+  </div>
+  <pre id="out">结果将显示在这里…</pre>
+
+  <script>
+    const API = window.location.origin;
+    let lastPayload = null;
+
+    document.querySelectorAll(".tabs button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tabs button").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function formatResult(data) {
+      let text = "";
+      if (data.result) {
+        try {
+          const parsed = JSON.parse(data.result);
+          text = JSON.stringify(parsed, null, 2);
+        } catch {
+          text = data.result;
+        }
+      } else {
+        text = JSON.stringify(data, null, 2);
+      }
+      if (data.sources?.length) {
+        text += "\n\n—— 引用来源 ——\n";
+        data.sources.forEach((s, i) => {
+          text += `${i + 1}. ${s.source}\n   ${s.excerpt}\n`;
+        });
+      }
+      return text;
+    }
+
+    async function post(path, body) {
+      const out = document.getElementById("out");
+      const exportBtn = document.getElementById("btn-export");
+      out.textContent = "请求中…";
+      exportBtn.disabled = true;
+      try {
+        const res = await fetch(API + path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          const detail = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail);
+          throw new Error(detail || res.statusText);
+        }
+        lastPayload = data;
+        out.textContent = formatResult(data);
+        exportBtn.disabled = false;
+      } catch (e) {
+        lastPayload = null;
+        out.textContent = "错误：" + e.message + "\n\n若提示无法连接 DeepSeek，请关闭 Clash/VPN 或将 api.deepseek.com 设为直连。";
+      }
+    }
+
+    function exportResult() {
+      if (!lastPayload) return;
+      const blob = new Blob([JSON.stringify(lastPayload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "merchant-agent-report.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function checkHealth() {
+      const el = document.getElementById("status");
+      try {
+        const res = await fetch(API + "/api/health/deepseek");
+        const data = await res.json();
+        if (res.ok) {
+          el.textContent = "✓ 后端与 DeepSeek 已连通，可直接试用下方功能。";
+          el.style.color = "#86efac";
+        } else {
+          el.textContent = "后端已启动，但 DeepSeek 未连通：" + (data.detail || res.statusText);
+          el.style.color = "#fca5a5";
+        }
+      } catch {
+        el.textContent = "无法连接后端，请先运行 start.bat 或 uvicorn src.main:app --reload";
+        el.style.color = "#fca5a5";
+      }
+    }
+    checkHealth();
+    loadKnowledgeFiles();
+
+    function setQuestion(q) {
+      document.getElementById("k-question").value = q;
+    }
+
+    async function loadKnowledgeFiles() {
+      const el = document.getElementById("k-files");
+      try {
+        const res = await fetch(API + "/api/knowledge/sources");
+        const data = await res.json();
+        el.textContent = `知识库：${data.files?.join("、") || "无"}（${data.chunks || 0} 个片段）`;
+      } catch {
+        el.textContent = "知识库：加载失败";
+      }
+    }
+
+    function runReview() {
+      post("/api/review/analyze", {
+        product_name: document.getElementById("r-product").value,
+        review: document.getElementById("r-review").value,
+      });
+    }
+
+    function runBatch() {
+      const lines = document.getElementById("b-reviews").value
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const product = document.getElementById("b-product").value.trim();
+      post("/api/review/batch", {
+        product_name: product,
+        reviews: lines.map((review) => ({ product_name: product, review })),
+      });
+    }
+
+    async function loadSampleReviews() {
+      try {
+        const res = await fetch(API + "/api/samples/reviews");
+        const data = await res.json();
+        const samples = data.samples || [];
+        document.getElementById("b-product").value = samples[0]?.product_name || "";
+        document.getElementById("b-reviews").value = samples.map((s) => s.review).join("\n");
+      } catch (e) {
+        alert("加载示例失败：" + e.message);
+      }
+    }
+
+    function runCopy() {
+      post("/api/copy/generate", {
+        product_name: document.getElementById("c-name").value,
+        category: document.getElementById("c-cat").value,
+        features: document.getElementById("c-feat").value,
+        target_audience: document.getElementById("c-aud").value,
+      });
+    }
+
+    function runComplaint() {
+      post("/api/complaint/classify", {
+        order_id: document.getElementById("p-order").value,
+        complaint: document.getElementById("p-text").value,
+      });
+    }
+
+    function runSummary() {
+      post("/api/chat/summary", {
+        channel: document.getElementById("s-channel").value,
+        dialogue: document.getElementById("s-dialogue").value,
+      });
+    }
+
+    async function loadSampleChat() {
+      try {
+        const res = await fetch(API + "/api/samples/chats");
+        const data = await res.json();
+        const sample = data.samples?.[0];
+        if (!sample) return;
+        document.getElementById("s-channel").value = sample.channel || "";
+        document.getElementById("s-dialogue").value = sample.dialogue || "";
+      } catch (e) {
+        alert("加载示例失败：" + e.message);
+      }
+    }
+
+    function runKnowledge() {
+      post("/api/knowledge/ask", {
+        question: document.getElementById("k-question").value,
+        top_k: 3,
+      });
+    }
+  </script>
+</body>
+</html>
